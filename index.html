@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>YouTube a MP3</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #121826;
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #ef4444;
+      --accent-hover: #dc2626;
+      --ok: #10b981;
+      --err: #f87171;
+      --input-bg: #0b101b;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 1.5rem;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(900px 500px at 50% -10%, rgba(239, 68, 68, 0.18), transparent 60%),
+        var(--bg);
+    }
+
+    .card {
+      width: 100%;
+      max-width: 620px;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 2rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .badge {
+      display: inline-grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      font-weight: 700;
+      font-size: 0.9rem;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.5rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 0 0 1.5rem;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    form {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 0.65rem;
+    }
+
+    @media (max-width: 560px) {
+      form { grid-template-columns: 1fr; }
+    }
+
+    input, select, button {
+      height: 46px;
+      border-radius: 11px;
+      border: 1px solid var(--card-border);
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input, select {
+      background: var(--input-bg);
+      color: var(--text);
+      padding: 0 0.9rem;
+    }
+
+    input:focus, select:focus {
+      border-color: rgba(239, 68, 68, 0.65);
+      box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.18);
+    }
+
+    button {
+      padding: 0 1.25rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      transition: transform 0.08s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) { background: var(--accent-hover); }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .status-box {
+      margin-top: 1.35rem;
+      padding: 1rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--card-border);
+      display: none;
+    }
+
+    .status-box.show { display: block; }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.92rem;
+    }
+
+    .progress {
+      margin-top: 0.75rem;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .progress > div {
+      height: 100%;
+      width: 35%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #ef4444, #f97316);
+      animation: pulseSlide 1.3s ease-in-out infinite;
+    }
+
+    .progress.done > div {
+      width: 100%;
+      animation: none;
+      background: var(--ok);
+    }
+
+    @keyframes pulseSlide {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(310%); }
+    }
+
+    .download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.9rem;
+      padding: 0.7rem 1.1rem;
+      border-radius: 10px;
+      text-decoration: none;
+      font-weight: 600;
+      color: #06281e;
+      background: var(--ok);
+    }
+
+    .download-btn:hover { filter: brightness(1.06); }
+
+    .error-text { color: var(--err); }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="header">
+      <div class="badge">MP3</div>
+      <h1>Convertidor a MP3</h1>
+    </div>
+    <p class="subtitle">Pega un enlace de YouTube, elige la calidad y descarga el audio en local.</p>
+
+    <form id="form">
+      <input id="url" type="url" placeholder="https://youtu.be/... o youtube.com/watch?v=..." required />
+      <select id="bitrate" aria-label="Calidad en kbps">
+        <option value="128">128 kbps</option>
+        <option value="192" selected>192 kbps</option>
+        <option value="320">320 kbps</option>
+      </select>
+      <button id="submitBtn" type="submit">Convertir</button>
+    </form>
+
+    <section id="statusBox" class="status-box" aria-live="polite">
+      <div class="status-row">
+        <span id="statusText">Preparando...</span>
+        <span id="statusPill" style="color: var(--muted); font-size: 0.82rem;"></span>
+      </div>
+      <div id="progressBar" class="progress"><div></div></div>
+      <div id="actionArea"></div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("form");
+    const submitBtn = document.getElementById("submitBtn");
+    const statusBox = document.getElementById("statusBox");
+    const statusText = document.getElementById("statusText");
+    const statusPill = document.getElementById("statusPill");
+    const progressBar = document.getElementById("progressBar");
+    const actionArea = document.getElementById("actionArea");
+
+    let timer = null;
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (timer) clearInterval(timer);
+
+      submitBtn.disabled = true;
+      statusBox.classList.add("show");
+      progressBar.classList.remove("done");
+      progressBar.style.display = "block";
+      actionArea.innerHTML = "";
+      statusText.className = "";
+      statusText.textContent = "Encolando conversión...";
+      statusPill.textContent = "queued";
+
+      try {
+        const res = await fetch("/api/jobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            url: document.getElementById("url").value.trim(),
+            bitrate: document.getElementById("bitrate").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || "Error al iniciar la conversión");
+        }
+
+        const jobId = data.job_id;
+        timer = setInterval(async () => {
+          const stRes = await fetch(`/api/jobs/${jobId}`);
+          const st = await stRes.json();
+
+          if (st.status === "queued" || st.status === "processing") {
+            statusText.textContent = st.status === "queued"
+              ? "En cola de espera..."
+              : "Descargando y convirtiendo con FFmpeg...";
+            statusPill.textContent = st.status;
+          } else if (st.status === "done") {
+            clearInterval(timer);
+            progressBar.classList.add("done");
+            statusText.textContent = "Listo para descargar";
+            statusPill.textContent = "done";
+            const safeTitle = (st.title || "audio").replace(/[<>&"]/g, "");
+            actionArea.innerHTML = `
+              <a class="download-btn" href="/api/jobs/${jobId}/download">
+                Descargar ${safeTitle}.mp3
+              </a>
+            `;
+            submitBtn.disabled = false;
+          } else {
+            clearInterval(timer);
+            progressBar.style.display = "none";
+            statusText.className = "error-text";
+            statusText.textContent = `Error: ${st.error || "No se pudo convertir"}`;
+            statusPill.textContent = "error";
+            submitBtn.disabled = false;
+          }
+        }, 900);
+      } catch (err) {
+        progressBar.style.display = "none";
+        statusText.className = "error-text";
+        statusText.textContent = err.message;
+        statusPill.textContent = "error";
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
