@@ -1,3 +1,4 @@
+import os
 import shutil
 import tempfile
 import uuid
@@ -13,6 +14,7 @@ app = FastAPI(title="YouTube to MP3 Web")
 
 ALLOWED_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}
 JOBS: dict[str, dict] = {}
+DEFAULT_COOKIES_PATH = Path(os.getenv("YTDLP_COOKIES_FILE", "/etc/secrets/cookies.txt"))
 
 
 class ConvertRequest(BaseModel):
@@ -34,7 +36,7 @@ def run_conversion(job_id: str, url: str, bitrate: str) -> None:
     work_dir = Path(tempfile.mkdtemp(prefix="ytmp3_"))
     out_template = str(work_dir / f"{job_id}.%(ext)s")
 
-    ydl_opts = {
+    ydl_opts: dict = {
         "format": "bestaudio/best",
         "outtmpl": out_template,
         "noplaylist": True,
@@ -46,6 +48,11 @@ def run_conversion(job_id: str, url: str, bitrate: str) -> None:
             }
         ],
     }
+
+    if DEFAULT_COOKIES_PATH.is_file():
+        cookies_copy = work_dir / "cookies.txt"
+        shutil.copyfile(DEFAULT_COOKIES_PATH, cookies_copy)
+        ydl_opts["cookiefile"] = str(cookies_copy)
 
     try:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
